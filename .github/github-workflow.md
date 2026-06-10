@@ -1,0 +1,263 @@
+# GitHub MCP Workflow Guide
+
+## Overview
+
+The GitHub MCP Server allows Copilot to interact with GitHub repositories, issues, pull requests, and CI status directly from your editor — creating a seamless code-review and release workflow.
+
+---
+
+## Setup
+
+```bash
+# Install
+npm install -g @modelcontextprotocol/server-github
+
+# Create a Fine-Grained Personal Access Token (PAT)
+# 1. Go to: GitHub Settings → Developer Settings → Personal Access Tokens → Fine-grained tokens
+# 2. Repository access: Select the target repository only
+# 3. Required permissions:
+#    - Contents: Read & Write
+#    - Issues: Read & Write
+#    - Pull requests: Read & Write
+#    - Metadata: Read
+#    - Actions: Read (for CI status)
+# 4. Copy token → add to .env.local: GITHUB_TOKEN=your_token_here
+```
+
+---
+
+## Workflow 1 — Connecting GitHub
+
+```
+# Verify connection
+"List the last 5 pull requests in this repository"
+
+# Expected output:
+# PR #123 — feat: add user profile photo upload — Open — @alice
+# PR #122 — fix: resolve null pointer in OrderService — Merged — @bob
+# ...
+```
+
+---
+
+## Workflow 2 — Creating a Pull Request
+
+```
+# After implementing a feature:
+"Create a GitHub pull request for my current branch.
+
+Title: feat: add user profile photo upload with progress indicator (PROJ-1234)
+
+Base branch: main
+
+Body:
+## Summary
+- Implements user profile photo upload with drag-and-drop support
+- Shows real-time upload progress indicator
+- Validates file type (jpg, png, webp) and size (max 5MB) client-side
+- Handles server-side validation errors gracefully
+
+## Jira Ticket
+Closes PROJ-1234
+
+## Changes
+- `src/app/features/profile/photo-upload/photo-upload.component.ts` — new standalone component
+- `src/app/core/services/user.service.ts` — added `uploadPhoto()` method
+- `src/app/core/models/user.model.ts` — added `photoUrl` field
+
+## Test Coverage
+- Unit tests: 94% coverage on new code
+- E2E: happy path, file type error, file size error, network error
+
+## Screenshots
+[attach before/after screenshots]
+
+## Rollback Plan
+Feature is behind FEATURE_PHOTO_UPLOAD flag — disable flag to roll back without reverting
+
+Reviewers: @tech-lead @qa-lead"
+```
+
+---
+
+## Workflow 3 — Reviewing a Pull Request
+
+```
+# Ask Copilot to review a PR using the code-review prompt:
+"Review PR #456 using the Angular code review checklist.
+Check for:
+1. Security vulnerabilities (XSS, CSRF, auth)
+2. Performance issues (OnPush, trackBy, memory leaks)
+3. Angular best practices (standalone, signals, strict types)
+4. Test coverage adequacy
+5. Accessibility compliance
+
+For each finding, provide: severity, file + line, what's wrong, fix."
+
+# Post review findings as PR comments:
+"Post my review findings on PR #456 as inline comments on the relevant lines."
+```
+
+---
+
+## Workflow 4 — Analyzing Code in a PR
+
+```
+# Deep analysis of a specific file change:
+"In PR #456, the file src/app/core/services/user.service.ts was modified.
+Analyze the changes and tell me:
+1. What was the original implementation doing?
+2. What does the new implementation do?
+3. Are there any breaking changes in the public API?
+4. Are there any regression risks I should test for?"
+
+# Check for security issues:
+"Scan PR #456 for any XSS vulnerabilities, insecure token storage,
+or missing authorization checks. Show the specific lines."
+```
+
+---
+
+## Workflow 5 — Monitoring CI Status
+
+```
+# Check CI after pushing:
+"What is the current CI status of PR #456?
+List all check runs with their status (pass/fail/pending).
+For any failing checks, show the error summary."
+
+# After a CI failure:
+"The 'Angular Unit Tests' check failed on PR #456.
+Read the test failure output and identify:
+1. Which tests are failing
+2. What the error messages say
+3. What likely caused the failures
+4. How to fix them"
+```
+
+---
+
+## Workflow 6 — Creating and Managing Issues
+
+```
+# Create a bug issue from a code finding:
+"Create a GitHub issue with:
+- Title: [Performance] Missing trackBy in ProductListComponent causes full list re-render
+- Labels: performance, bug
+- Body:
+  ## Problem
+  The ProductListComponent at src/app/features/products/product-list.component.ts
+  line 47 uses @for without trackBy. With 200+ products, this causes the entire
+  list to re-render on any state change.
+
+  ## Impact
+  Users with large product catalogs experience janky scrolling and delayed interactions.
+
+  ## Reproduction
+  1. Load products page with 200+ products
+  2. Sort or filter — observe full DOM re-creation in DevTools Performance tab
+
+  ## Fix
+  Add trackBy by product ID to the @for loop.
+
+- Assign to: @performance-team
+- Milestone: Sprint 42"
+
+# Read and triage issues:
+"Show me all open issues labeled 'performance' sorted by upvotes.
+Summarize the top 3 for sprint planning."
+```
+
+---
+
+## Workflow 7 — Release Management
+
+```
+# Create a release:
+"Create a GitHub release:
+- Tag: v2.4.0
+- Title: v2.4.0 — User Profile Enhancements
+- Body: [paste content generated by Jira release notes workflow]
+- Pre-release: false
+- Target branch: main"
+
+# Compare releases:
+"Compare tags v2.3.0 and v2.4.0.
+List all commits grouped by type (feat, fix, perf, security).
+Identify any commits not linked to a Jira ticket."
+```
+
+---
+
+## Workflow 8 — Branch and Merge Management
+
+```
+# Create a feature branch:
+"Create a branch named feature/PROJ-1234-user-profile-photo-upload
+from the latest main branch."
+
+# Check if a PR is ready to merge:
+"Check PR #456 and tell me:
+1. Are all required CI checks passing?
+2. Is the required number of approvals met?
+3. Are there any unresolved review comments?
+4. Is the branch up to date with main?
+5. Is it safe to merge?"
+
+# Merge a PR:
+"Merge PR #456 using squash merge.
+Commit message: feat: add user profile photo upload (PROJ-1234)"
+```
+
+---
+
+## PR Template
+
+Create `.github/pull_request_template.md` to standardize all PRs:
+
+```markdown
+## Summary
+<!-- What does this PR do? 2-3 bullet points -->
+-
+-
+
+## Jira Ticket
+<!-- Required: link to the Jira ticket -->
+Closes [PROJ-XXXX](https://yourcompany.atlassian.net/browse/PROJ-XXXX)
+
+## Type of Change
+- [ ] New feature
+- [ ] Bug fix
+- [ ] Refactoring (no functional change)
+- [ ] Performance improvement
+- [ ] Security fix
+- [ ] Documentation
+
+## Impacted Modules
+<!-- List Angular feature modules / components affected -->
+-
+
+## Testing Evidence
+- [ ] Unit tests added/updated (coverage: __%)
+- [ ] Integration tests added/updated
+- [ ] E2E tests added/updated (scenarios: __)
+- [ ] Tested manually in dev environment
+
+## Screenshots (UI changes only)
+| Before | After |
+|--------|-------|
+| [screenshot] | [screenshot] |
+
+## Rollback Plan
+<!-- How to revert this change if it causes issues in production -->
+
+## Checklist
+- [ ] No `any` types introduced
+- [ ] No console.log in production code
+- [ ] No sensitive data exposed
+- [ ] OnPush change detection used
+- [ ] TrackBy on all loops
+- [ ] Accessibility requirements met
+- [ ] Angular lint passes with zero warnings
+- [ ] Production build passes
+```
